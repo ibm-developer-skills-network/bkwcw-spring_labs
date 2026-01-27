@@ -1,101 +1,106 @@
 package com.app.library.services;
+
 import com.app.library.models.Book;
 import com.app.library.models.Member;
 import com.app.library.models.BorrowingRecord;
+
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Service;
+
 @Service
 public class LibraryService {
-    //In-memory stirage using ArrayLists
-    private List<Book> books = new ArrayList<>();
-    private List<Member> members = new ArrayList<>();
-    private List<BorrowingRecord> borrowingRecords = new ArrayList<>();
+
+    private Map<Long, Book> books = new HashMap<Long, Book>();
+    private Map<Long, Member> members = new HashMap<Long, Member>();
+    private Map<Long, BorrowingRecord> borrowingRecords = new HashMap<Long, BorrowingRecord>();
+
     // ==================== Book Methods ====================
-    //Get all books
-    public List<Book> getAllBooks() {
-        return books;
+
+    // Get all books
+    public Collection<Book> getAllBooks() {
+        return books.values();
     }
-    //Get a book by ID
-    public Optional<Book> getBookById(Long id) {
-        return books.stream()
-                .filter(book -> book.getId().equals(id))
-                .findFirst();
+
+    // Get a book by ID
+    public Book getBookById(Long id) {
+        return books.get(id);
     }
-    //Add a new book
+
+    // Add a new book
     public void addBook(Book book) {
-        books.add(book);
+        books.put(book.getId(), book);
     }
-    //Update a book
+
+    // Update a book
     public void updateBook(Book updatedBook) {
-        for (int i = 0; i < books.size(); i++) {
-            Book book = books.get(i);
-            if (book.getId().equals(updatedBook.getId())) {
-                books.set(i, updatedBook);
-                break;
-            }
-        }
+        books.put(updatedBook.getId(), updatedBook);
     }
-    //Delete a book by ID
+
+    // Delete a book by ID
     public void deleteBook(Long id) {
-        books.removeIf(book -> book.getId().equals(id));
+        books.remove(id);
     }
+
     // ==================== Member Methods ====================
-    //Get all members
-    public List<Member> getAllMembers() {
-        return members;
+
+    // Get all members
+    public Collection<Member> getAllMembers() {
+        return members.values();
     }
-    //Get a member by ID
-    public Optional<Member> getMemberById(Long id) {
-        return members.stream()
-                .filter(member -> member.getId().equals(id))
-                .findFirst();
+
+    // Get a member by ID
+    public Member getMemberById(Long id) {
+        return members.get(id);
     }
-    //Add a new member
+
+    // Add a new member
     public void addMember(Member member) {
-        members.add(member);
+        members.put(member.getId(), member);
     }
-    //Update a member
+
+    // Update a member
     public void updateMember(Member updatedMember) {
-        for (int i = 0; i < members.size(); i++) {
-            Member member = members.get(i);
-            if (member.getId().equals(updatedMember.getId())) {
-                members.set(i, updatedMember);
-                break;
-            }
-        }
+        members.put(updatedMember.getId(), updatedMember);
     }
-    //Delete a member by ID
+
+    // Delete a member by ID
     public void deleteMember(Long id) {
-        members.removeIf(member -> member.getId().equals(id));
+        members.remove(id);
     }
+
     // ==================== BorrowingRecord Methods ====================
-    //Get all borrowing records
-    public List<BorrowingRecord> getAllBorrowingRecords() {
-        return borrowingRecords;
+
+    // Get all borrowing records
+    public Collection<BorrowingRecord> getAllBorrowingRecords() {
+        return borrowingRecords.values();
     }
-    //Borrow a book (creates a new borrowing record)
+
+    // Borrow a book (create a new borrowing record)
     public void borrowBook(BorrowingRecord record) {
-        //Set borrow date and due date (e.g. due date = borrow date + 14 days)
+        System.out.println(record);
+        // Set borrow date and due date (e.g., due date = borrow date + 14 days)
         record.setBorrowDate(LocalDate.now());
         record.setDueDate(LocalDate.now().plusDays(14));
-        borrowingRecords.add(record);
-        //Decrease available copies of the book
-        Book book = record.getBook();
+        borrowingRecords.put(record.getId(), record);
+        // Decrease the available copies of the book
+        System.out.println("record.getBookId() " + record.getBookId());
+        System.out.println("book " + books.get(record.getBookId()));
+        Book book = books.get(record.getBookId());
         book.setAvailableCopies(book.getAvailableCopies() - 1);
     }
-    //Return a book (updates the borrowing record with the return date)
+
+    // Return a book (update the borrowing record with the return date)
     public void returnBook(Long recordId, LocalDate returnDate) {
-        for (BorrowingRecord record : borrowingRecords) {
-            if (record.getId().equals(recordId)) {
-                record.setReturnDate(returnDate);
-                //Increase available copies of the book
-                Book book = record.getBook();
-                book.setAvailableCopies(book.getAvailableCopies() + 1);
-                break;
-            }
-        }
+        BorrowingRecord record = borrowingRecords.get(recordId);
+        // Increase the available copies of the book
+        Book book = books.get(record.getBookId());
+        book.setAvailableCopies(book.getAvailableCopies() +1 );
     }
 }
