@@ -16,6 +16,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 @RestController
 [cite_start]@RequestMapping("/api") // [cite: 994]
 public class LibraryController {
@@ -158,5 +160,53 @@ public class LibraryController {
         libraryService.returnBook(recordId, LocalDate.now());
         logger.info("The book has been returned " + recordId);
         return new ResponseEntity<>(HttpStatus.OK);
+    }
+    // ========================================================================
+    // 4. Search Endpoints (Lab 4)
+    // ========================================================================
+
+    [cite_start]// 1. ค้นหาหนังสือตามประเภท (Genre) [cite: 215-225]
+    // ตัวอย่าง: GET /api/books/genre?genre=Fiction
+    @GetMapping("/books/genre")
+    public ResponseEntity<List<Book>> getBooksByGenre(@RequestParam String genre) {
+        List<Book> books = libraryService.getBooksByGenre(genre);
+        logger.info("The books retrieved for genre " + genre);
+        return new ResponseEntity<>(books, HttpStatus.OK);
+    }
+
+    [cite_start]// 2. ค้นหาตามผู้แต่งและประเภท (Author & Genre) [cite: 226-232]
+    // ตัวอย่าง: GET /api/books/author/Harper%20Lee?genre=Fiction
+    @GetMapping("/books/author/{author}")
+    public ResponseEntity<List<Book>> getBooksByAuthor(
+            @PathVariable String author,
+            @RequestParam(required = false) String genre) {
+        List<Book> books = libraryService.getBooksByAuthorAndGenre(author, genre);
+        logger.info("The books retrieved for the author " + author + " and genre " + genre);
+        return new ResponseEntity<>(books, HttpStatus.OK);
+    }
+
+    [cite_start]// 3. หาหนังสือที่ครบกำหนดคืนตามวันที่ระบุ (Due Date) [cite: 233-239]
+    // ตัวอย่าง: GET /api/books/dueondate?dueDate=22/03/2025
+    @GetMapping("/books/dueondate")
+    public ResponseEntity<List<Book>> getBooksDueOnDate(
+            @RequestParam("dueDate") @DateTimeFormat(pattern = "dd/MM/yyyy") LocalDate dueDate) {
+        List<Book> books = libraryService.getBooksDueOnDate(dueDate);
+        logger.info("The books retrieved by due date " + dueDate);
+        return new ResponseEntity<>(books, HttpStatus.OK);
+    }
+
+    [cite_start]// 4. เช็ควันที่หนังสือจะว่างให้ยืม (Check Availability) [cite: 240-249]
+    // ตัวอย่าง: GET /api/bookavailabileDate?bookId=1
+    @GetMapping("/bookavailabileDate") // ชื่อ endpoint ตาม Lab guide เป๊ะๆ (แม้จะมี typo คำว่า availabile)
+    public ResponseEntity<LocalDate> checkAvailability(@RequestParam Long bookId) {
+        LocalDate avlDate = libraryService.checkAvailability(bookId);
+        
+        if (avlDate == null) {
+            // กรณีไม่พบหนังสือ หรือ id ผิด
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        
+        // คืนค่าวันที่ว่าง (ถ้าว่างอยู่แล้วจะได้ค่าเป็น วันปัจจุบัน)
+        return new ResponseEntity<>(avlDate, HttpStatus.OK);
     }
 }
