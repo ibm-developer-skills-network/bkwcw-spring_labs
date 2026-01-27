@@ -10,6 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import java.util.stream.Collectors;
+import java.util.Collection;
+
+
 @Service
 public class LibraryService {
     // In-memory storage using ArrayList
@@ -129,6 +133,67 @@ public class LibraryService {
                 }
                 break;
             }
+        }
+    }
+    // ========================================================================
+    // 4. Advanced Search Methods (Lab 4)
+    // ========================================================================
+
+    [cite_start]// 1. ค้นหาหนังสือตามประเภท (Genre) [cite: 143-147]
+    public List<Book> getBooksByGenre(String genre) {
+        return books.stream()
+                .filter(book -> book.getGenre().toLowerCase().contains(genre.toLowerCase()))
+                .collect(Collectors.toList());
+    }
+
+    [cite_start]// 2. ค้นหาตามผู้แต่งและประเภท (Author & Genre) [cite: 157-160]
+    public List<Book> getBooksByAuthorAndGenre(String author, String genre) {
+        return books.stream()
+                .filter(book -> book.getAuthor().equalsIgnoreCase(author)) // Filter by author
+                .filter(book -> genre == null || book.getGenre().toLowerCase().contains(genre.toLowerCase())) // Optional filter by genre
+                .collect(Collectors.toList());
+    }
+
+    [cite_start]// 3. หาหนังสือที่ครบกำหนดคืนตามวันที่ระบุ (Due Date) [cite: 167-181]
+    public List<Book> getBooksDueOnDate(LocalDate dueDate) {
+        List<BorrowingRecord> records = borrowingRecords.stream()
+                .filter(record -> record.getDueDate().equals(dueDate))
+                .collect(Collectors.toList());
+
+        List<Book> booksDue = new ArrayList<>();
+        for (BorrowingRecord record : records) {
+            // ค้นหาหนังสือจาก ID ใน record
+            getBookById(record.getBook().getId()).ifPresent(booksDue::add);
+        }
+        return booksDue;
+    }
+
+    [cite_start]// 4. เช็ควันที่หนังสือจะว่างให้ยืม (Check Availability) [cite: 189-204]
+    public LocalDate checkAvailability(Long bookId) {
+        Optional<Book> bookOpt = getBookById(bookId);
+        
+        if (!bookOpt.isPresent()) {
+            return null; // ไม่พบหนังสือ
+        }
+
+        Book bookToCheck = bookOpt.get();
+
+        // ถ้ามีหนังสือว่าง ยืมได้ทันที (วันนี้)
+        if (bookToCheck.getAvailableCopies() >= 1) {
+            return LocalDate.now();
+        } else {
+            // ถ้าหนังสือหมด ให้หาคิวที่คืนเร็วที่สุด
+            List<BorrowingRecord> sortedRecords = borrowingRecords.stream()
+                    .filter(record -> record.getBook().getId().equals(bookId))
+                    .sorted((b1, b2) -> b1.getDueDate().compareTo(b2.getDueDate())) // เรียงจากคืนเร็วสุดไปช้าสุด
+                    .collect(Collectors.toList());
+
+            if (sortedRecords.isEmpty()) {
+                return null; // กรณีแปลก: ไม่มีของแต่ไม่มีคนยืม (ไม่น่าเกิด)
+            }
+            
+            // คืนค่าวันที่ครบกำหนดของคนแรกสุด
+            return sortedRecords.get(0).getDueDate();
         }
     }
 }
